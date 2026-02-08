@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>QR Pay Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/jsqr/dist/jsQR.js"></script>
+  <style>
+    body { font-family: Arial; text-align: center; margin: 0; padding: 0; background: #fff; }
+    video { width: 100%; height: auto; border: 1px solid #ccc; }
+    #text { margin: 10px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <h2>Сканирование QR</h2>
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas" hidden></canvas>
+  <p id="text">Наведи камеру на QR</p>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const text = document.getElementById('text');
+
+// Подключаем камеру
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+.then(stream => {
+  video.srcObject = stream;
+  video.setAttribute("playsinline", true); // для мобильных
+  video.play();
+  requestAnimationFrame(scan);
+})
+.catch(err => {
+  alert("Ошибка доступа к камере: " + err);
+});
+
+// Функция сканирования QR
+function scan() {
+  if (video.readyState === video.HAVE_ENOUGH_DATA) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, canvas.width, canvas.height);
+
+    if (code) {
+      text.innerText = "QR найден: " + code.data;
+      // Здесь можно отправлять данные на backend
+      return; // остановка сканирования после нахождения
+    }
+  }
+  requestAnimationFrame(scan);
+}
+</script>
+
+</body>
+</html>
